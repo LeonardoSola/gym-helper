@@ -1,25 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_helper/pages/session_page.dart';
+import 'package:gym_helper/services/app_preferences.dart';
 import 'package:gym_helper/theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_utils.dart';
 
 void main() {
   late DateTime now;
 
-  Future<void> pumpSession(WidgetTester tester, {int restSeconds = 30}) async {
-    useWatchScreen(tester);
+  Future<void> pumpSession(
+    WidgetTester tester, {
+    int restSeconds = 30,
+    bool phone = false,
+    AppPreferences? preferences,
+  }) async {
+    phone ? usePhoneScreen(tester) : useWatchScreen(tester);
     now = DateTime(2026, 1, 1, 8);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark(),
-        home: SessionPage(
-          restDuration: Duration(seconds: restSeconds),
-          clock: () => now,
+        // A route below the session, so leaving it can be tested.
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const Key('open-session'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SessionPage(
+                      restDuration: Duration(seconds: restSeconds),
+                      preferences: preferences,
+                      clock: () => now,
+                    ),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
         ),
       ),
     );
+    await tester.tap(find.byKey(const Key('open-session')));
+    await tester.pumpAndSettle();
   }
 
   /// Moves both the fake wall clock and the widget test clock forward.
@@ -40,70 +65,123 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('runs through a set, a rest and the ready state', (tester) async {
-    await pumpSession(tester);
-    expect(find.text('Tap to start'), findsOneWidget);
+  for (final phone in [false, true]) {
+    final device = phone ? 'phone' : 'watch';
 
-    await tapScreen(tester);
-    await advance(tester, const Duration(seconds: 12));
-    expect(text(const Key('session-phase')), 'GO');
-    expect(text(const Key('session-timer')), '12');
-    expect(text(const Key('session-sets')), '0 sets');
+    testWidgets('$device: runs through a set, a rest and "one more"', (
+      tester,
+    ) async {
+      await pumpSession(tester, phone: phone);
+      expect(text(const Key('session-phase')), 'DESCANSO 30 s');
 
-    await tapScreen(tester);
-    await advance(tester, const Duration(milliseconds: 400));
-    expect(text(const Key('session-phase')), 'REST');
-    expect(text(const Key('session-timer')), '30');
-    expect(text(const Key('session-sets')), '1 set');
+      await tapScreen(tester);
+      await advance(tester, const Duration(seconds: 12));
+      expect(text(const Key('session-phase')), 'SÉRIE 1');
+      expect(text(const Key('session-timer')), '12');
+      expect(text(const Key('session-sets')), '0 séries');
 
-    await advance(tester, const Duration(seconds: 10));
-    expect(text(const Key('session-timer')), '20');
+      await tapScreen(tester);
+      await advance(tester, const Duration(milliseconds: 400));
+      expect(text(const Key('session-phase')), 'DESCANSO');
+      expect(text(const Key('session-timer')), '30');
+      expect(text(const Key('session-sets')), '1 série');
 
-    await advance(tester, const Duration(seconds: 21));
-    expect(text(const Key('session-phase')), 'READY');
-    expect(text(const Key('session-timer')), startsWith('+'));
-  });
+      await advance(tester, const Duration(seconds: 10));
+      expect(text(const Key('session-timer')), '20');
 
-  testWidgets('undo restores the set after an accidental tap', (tester) async {
-    await pumpSession(tester);
-    await tapScreen(tester);
-    await advance(tester, const Duration(seconds: 5));
-    await tapScreen(tester); // accidental
+      await advance(tester, const Duration(seconds: 21));
+      expect(text(const Key('session-phase')), 'MAIS UMA');
+      expect(text(const Key('session-timer')), startsWith('+'));
 
-    await tester.tap(find.byKey(const Key('session-undo')));
-    await tester.pump();
+      await tapScreen(tester);
+      expect(text(const Key('session-phase')), 'SÉRIE 2');
+    });
 
-    expect(text(const Key('session-phase')), 'GO');
-    expect(text(const Key('session-sets')), '0 sets');
-  });
+    testWidgets('$device: undo restores the set after an accidental tap', (
+      tester,
+    ) async {
+      await pumpSession(tester, phone: phone);
+      await tapScreen(tester);
+      await advance(tester, const Duration(seconds: 5));
+      await tapScreen(tester); // accidental
 
-  testWidgets('auto restart skips the ready state', (tester) async {
-    await pumpSession(tester, restSeconds: 10);
-    await tapScreen(tester);
-    await tester.tap(find.byKey(const Key('session-auto-restart')));
-    await tester.pump();
-    await tapScreen(tester);
+      await tester.tap(find.byKey(const Key('session-undo')));
+      await tester.pump();
 
-    await advance(tester, const Duration(seconds: 11));
+      expect(text(const Key('session-phase')), 'SÉRIE 1');
+      expect(text(const Key('session-sets')), '0 séries');
+    });
 
-    expect(text(const Key('session-phase')), 'GO');
-    expect(text(const Key('session-sets')), '1 set');
-  });
+    testWidgets('$device: next exercise resets the sets', (tester) async {
+      await pumpSession(tester, phone: phone);
+      await tapScreen(tester);
+      await tapScreen(tester);
 
-  testWidgets('finishing an exercise resets the set count', (tester) async {
-    await pumpSession(tester);
-    await tapScreen(tester);
-    await tapScreen(tester);
+      await tester.tap(find.byKey(const Key('session-exercise')));
+      await tester.pump();
 
-    await tester.tap(find.byKey(const Key('session-exercise')));
-    await tester.pump();
+      expect(text(const Key('session-phase')), 'MAIS UMA');
+      expect(text(const Key('session-sets')), '0 séries · exerc. 2');
+    });
 
-    expect(find.bySemanticsLabel(RegExp('Exercises done: 1')), findsOneWidget);
-    expect(text(const Key('session-phase')), 'READY');
-    expect(text(const Key('session-sets')), '0 sets');
-  });
+    testWidgets('$device: auto restart skips "one more" and is remembered', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await AppPreferences.load();
+      await pumpSession(
+        tester,
+        restSeconds: 10,
+        phone: phone,
+        preferences: preferences,
+      );
 
-  testWidgets('side controls stay hidden and inert before starting', (
+      await tester.tap(find.byKey(const Key('session-auto-restart')));
+      await tester.pump();
+      expect(preferences.autoRestart, isTrue);
+
+      await tapScreen(tester);
+      await tapScreen(tester);
+      await advance(tester, const Duration(seconds: 11));
+
+      expect(text(const Key('session-phase')), 'SÉRIE 2');
+      expect(text(const Key('session-sets')), '1 série');
+    });
+
+    testWidgets('$device: leaving a started session asks first', (
+      tester,
+    ) async {
+      await pumpSession(tester, phone: phone);
+      await tapScreen(tester);
+      await advance(tester, const Duration(minutes: 2));
+      await tapScreen(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(text(const Key('end-summary')), '1 série · 1 exercício · 2 min');
+
+      await tester.tap(find.byKey(const Key('end-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SessionPage), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('end-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SessionPage), findsNothing);
+    });
+
+    testWidgets('$device: leaving before starting does not ask', (
+      tester,
+    ) async {
+      await pumpSession(tester, phone: phone);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SessionPage), findsNothing);
+    });
+  }
+
+  testWidgets('watch: side controls stay hidden and inert before starting', (
     tester,
   ) async {
     await pumpSession(tester);
@@ -116,7 +194,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // The tap went through to the main button and started the session.
-    expect(text(const Key('session-phase')), 'GO');
-    expect(find.bySemanticsLabel(RegExp('Exercises done: 0')), findsOneWidget);
+    expect(text(const Key('session-phase')), 'SÉRIE 1');
+    expect(text(const Key('session-sets')), '0 séries');
+  });
+
+  testWidgets('watch: auto restart is only offered before the first set', (
+    tester,
+  ) async {
+    await pumpSession(tester);
+    expect(find.byKey(const Key('session-auto-restart')), findsOneWidget);
+
+    await tapScreen(tester);
+    expect(find.byKey(const Key('session-auto-restart')), findsNothing);
   });
 }

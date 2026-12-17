@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="Gym Helper"
+        android:label="Repouset"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -30,6 +30,11 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Wear OS: the app works without a paired phone. Must be inside
+             <application>, otherwise it is ignored. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -46,12 +51,6 @@
 	<uses-feature
     android:name="android.hardware.type.watch"
     android:required="true" />
-	<meta-data
-    android:name="com.google.android.wearable.standalone"
-    android:value="true" />
-	<meta-data
-    android:name="com.google.android.wearable"
-    android:value="true" />
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
 	<uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

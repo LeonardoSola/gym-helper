@@ -9,3 +9,10 @@ void useWatchScreen(WidgetTester tester) {
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
 }
+
+/// Renders tests on a 360x780 dp screen, a common small Android phone.
+void usePhoneScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}

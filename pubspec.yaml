@@ -1,5 +1,5 @@
 name: gym_helper
-description: "Rest timer and set counter for gym training, built for Wear OS."
+description: "Repouset: rest timer and set counter for the gym, for Wear OS and phones."
 publish_to: 'none'
 
 version: 1.2.0+1
@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.6
   intl: ^0.20.2
+  shared_preferences: ^2.5.3
   vibration: ^3.1.4
   wakelock_plus: ^1.2.5
 
@@ -28,3 +29,11 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
+
+  fonts:
+    # Outfit (SIL Open Font License, see assets/fonts/Outfit-OFL.txt), the
+    # display font of the Repouset brand. Bold instance only.
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Bold.ttf
+          weight: 700

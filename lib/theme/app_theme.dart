@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:gym_helper/models/workout_session.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/models/workout_session.dart';
 
 /// Visual identity of the app (see docs/branding/repouset).
 ///

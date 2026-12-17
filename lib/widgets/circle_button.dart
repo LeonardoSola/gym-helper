@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Large circular button that fills the space it is given.
 class CircleButton extends StatelessWidget {

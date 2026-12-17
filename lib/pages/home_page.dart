@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:gym_helper/l10n/strings.dart';
-import 'package:gym_helper/models/workout_session.dart';
-import 'package:gym_helper/pages/rest_picker_page.dart';
-import 'package:gym_helper/pages/session_page.dart';
-import 'package:gym_helper/services/app_preferences.dart';
-import 'package:gym_helper/theme/app_theme.dart';
-import 'package:gym_helper/theme/form_factor.dart';
-import 'package:gym_helper/widgets/circle_button.dart';
-import 'package:gym_helper/widgets/watch_scaffold.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/l10n/strings.dart';
+import 'package:repouset/models/workout_session.dart';
+import 'package:repouset/pages/rest_picker_page.dart';
+import 'package:repouset/pages/session_page.dart';
+import 'package:repouset/services/app_preferences.dart';
+import 'package:repouset/theme/app_theme.dart';
+import 'package:repouset/theme/form_factor.dart';
+import 'package:repouset/widgets/circle_button.dart';
+import 'package:repouset/widgets/watch_scaffold.dart';
 
 /// First screen: pick how long to rest between sets.
 ///

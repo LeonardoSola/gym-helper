@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_helper/pages/session_page.dart';
-import 'package:gym_helper/services/app_preferences.dart';
-import 'package:gym_helper/theme/app_theme.dart';
+import 'package:repouset/pages/session_page.dart';
+import 'package:repouset/services/app_preferences.dart';
+import 'package:repouset/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_utils.dart';
@@ -180,6 +181,86 @@ void main() {
       expect(find.byType(SessionPage), findsNothing);
     });
   }
+
+  group('background alert', () {
+    late List<MethodCall> calls;
+
+    setUp(() {
+      calls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('repouset/native'), (
+            call,
+          ) async {
+            calls.add(call);
+            return null;
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('repouset/native'),
+            null,
+          );
+    });
+
+    Future<void> setLifecycle(
+      WidgetTester tester,
+      List<AppLifecycleState> states,
+    ) async {
+      for (final state in states) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+    }
+
+    testWidgets('is scheduled for the rest left when the app is hidden', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await AppPreferences.load();
+      await pumpSession(tester, preferences: preferences);
+      await tapScreen(tester);
+      await tapScreen(tester);
+      await advance(tester, const Duration(seconds: 10));
+
+      await setLifecycle(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+      ]);
+      final schedule = calls.lastWhere((c) => c.method == 'scheduleRestAlert');
+      final args = schedule.arguments as Map;
+      expect(args['delayMs'], closeTo(20000, 300));
+      expect(args['body'], 'Hora da série 2.');
+
+      await setLifecycle(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      expect(calls.last.method, 'cancelRestAlert');
+
+      // The permission was asked once, when the first set started.
+      expect(
+        calls.where((c) => c.method == 'requestNotificationPermission'),
+        hasLength(1),
+      );
+      expect(preferences.notificationsAsked, isTrue);
+    });
+
+    testWidgets('is not scheduled outside a rest', (tester) async {
+      await pumpSession(tester);
+      await tapScreen(tester); // working
+      await setLifecycle(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+      ]);
+      expect(calls.where((c) => c.method == 'scheduleRestAlert'), isEmpty);
+      await setLifecycle(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+    });
+  });
 
   testWidgets('watch: side controls stay hidden and inert before starting', (
     tester,

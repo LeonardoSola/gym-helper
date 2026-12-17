@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_helper/models/workout_session.dart';
+import 'package:repouset/models/workout_session.dart';
 
 /// A controllable clock for deterministic timing tests.
 class FakeClock {

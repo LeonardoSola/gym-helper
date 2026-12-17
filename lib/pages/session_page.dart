@@ -1,16 +1,17 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:gym_helper/l10n/strings.dart';
-import 'package:gym_helper/models/workout_session.dart';
-import 'package:gym_helper/services/app_preferences.dart';
-import 'package:gym_helper/theme/app_theme.dart';
-import 'package:gym_helper/theme/form_factor.dart';
-import 'package:gym_helper/utils/haptics.dart';
-import 'package:gym_helper/widgets/rest_ring.dart';
-import 'package:gym_helper/widgets/round_icon_button.dart';
-import 'package:gym_helper/widgets/set_marks.dart';
-import 'package:gym_helper/widgets/watch_scaffold.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/l10n/strings.dart';
+import 'package:repouset/models/workout_session.dart';
+import 'package:repouset/services/app_preferences.dart';
+import 'package:repouset/services/native_bridge.dart';
+import 'package:repouset/theme/app_theme.dart';
+import 'package:repouset/theme/form_factor.dart';
+import 'package:repouset/utils/haptics.dart';
+import 'package:repouset/widgets/rest_ring.dart';
+import 'package:repouset/widgets/round_icon_button.dart';
+import 'package:repouset/widgets/set_marks.dart';
+import 'package:repouset/widgets/watch_scaffold.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// The training screen. The whole display is one big button that alternates
@@ -48,7 +49,12 @@ class _SessionPageState extends State<SessionPage> {
 
   late final WorkoutSession _session;
   Timer? _ticker;
+  late final AppLifecycleListener _lifecycle;
   bool _leaving = false;
+
+  /// Whether the app is on screen. When it is not, the native side gives
+  /// the "rest is over" alert instead.
+  bool _visible = true;
 
   @override
   void initState() {
@@ -59,6 +65,7 @@ class _SessionPageState extends State<SessionPage> {
       clock: widget.clock,
     );
     _ticker = Timer.periodic(_refreshInterval, (_) => _onTick());
+    _lifecycle = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
     // Keep the screen on for the whole session. Not supported everywhere
     // (for example in tests), which is fine.
     WakelockPlus.enable().catchError((Object _) {});
@@ -67,6 +74,8 @@ class _SessionPageState extends State<SessionPage> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _lifecycle.dispose();
+    NativeBridge.cancelRestAlert();
     _session.dispose();
     WakelockPlus.disable().catchError((Object _) {});
     super.dispose();
@@ -74,8 +83,41 @@ class _SessionPageState extends State<SessionPage> {
 
   void _onTick() {
     if (!mounted) return;
-    if (_session.tick()) Haptics.restFinished();
+    if (_session.tick() && _visible) Haptics.restFinished();
     setState(() {});
+  }
+
+  /// The app left the screen (wrist down, home button, another app). If a
+  /// rest is running, have the system alert when it ends.
+  void _onHide() {
+    _visible = false;
+    if (_session.phase != SessionPhase.resting) return;
+    NativeBridge.scheduleRestAlert(
+      delay: _session.restRemaining,
+      title: Strings.restOverTitle,
+      body: Strings.restOverBody(_session.sets + 1),
+      channelName: Strings.restOverChannel,
+    );
+  }
+
+  void _onShow() {
+    _visible = true;
+    NativeBridge.cancelRestAlert();
+  }
+
+  void _onPrimary() {
+    if (_session.phase == SessionPhase.idle) _askForNotificationsOnce();
+    _run(_session.primaryAction);
+  }
+
+  /// The background alert needs the notification permission on Android 13
+  /// and later. Ask when the first set starts, where the reason is clear,
+  /// and only once: Android remembers the answer.
+  void _askForNotificationsOnce() {
+    final preferences = widget.preferences;
+    if (preferences == null || preferences.notificationsAsked) return;
+    preferences.setNotificationsAsked();
+    NativeBridge.requestNotificationPermission();
   }
 
   void _run(VoidCallback action) {
@@ -124,7 +166,7 @@ class _SessionPageState extends State<SessionPage> {
       child: InkWell(
         key: const Key('session-primary'),
         hoverColor: Colors.transparent,
-        onTap: () => _run(_session.primaryAction),
+        onTap: _onPrimary,
         child: const SizedBox.expand(),
       ),
     );

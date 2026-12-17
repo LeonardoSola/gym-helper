@@ -1,11 +1,14 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:gym_helper/l10n/strings.dart';
-import 'package:gym_helper/pages/session_page.dart';
-import 'package:gym_helper/services/app_preferences.dart';
-import 'package:gym_helper/theme/app_theme.dart';
-import 'package:gym_helper/theme/form_factor.dart';
-import 'package:gym_helper/widgets/watch_scaffold.dart';
+import 'dart:async';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/l10n/strings.dart';
+import 'package:repouset/pages/session_page.dart';
+import 'package:repouset/services/app_preferences.dart';
+import 'package:repouset/services/native_bridge.dart';
+import 'package:repouset/theme/app_theme.dart';
+import 'package:repouset/theme/form_factor.dart';
+import 'package:repouset/widgets/watch_scaffold.dart';
 
 /// Lets the user pick a custom rest time on a single wheel, from 10 seconds
 /// to 5 minutes in steps of 5 seconds.
@@ -43,6 +46,12 @@ class RestPickerPage extends StatefulWidget {
 class _RestPickerPageState extends State<RestPickerPage> {
   late int _index;
   late final FixedExtentScrollController _controller;
+  StreamSubscription<double>? _rotary;
+
+  /// Crown rotation, in logical pixels, that moves the wheel one step.
+  static const double _rotaryStep = 40;
+  double _rotaryAccumulated = 0;
+  int? _rotaryTarget;
 
   Duration get _rest => RestPickerPage.values[_index];
 
@@ -51,12 +60,36 @@ class _RestPickerPageState extends State<RestPickerPage> {
     super.initState();
     _index = RestPickerPage.indexOf(widget.initialRest);
     _controller = FixedExtentScrollController(initialItem: _index);
+    _rotary = NativeBridge.rotaryEvents.listen(_onRotary);
   }
 
   @override
   void dispose() {
+    _rotary?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Turning the crown or bezel moves the wheel, one step per notch.
+  void _onRotary(double delta) {
+    _rotaryAccumulated += delta;
+    final steps = (_rotaryAccumulated / _rotaryStep).truncate();
+    if (steps == 0 || !_controller.hasClients) return;
+    _rotaryAccumulated -= steps * _rotaryStep;
+    final target = ((_rotaryTarget ?? _index) + steps).clamp(
+      0,
+      RestPickerPage.values.length - 1,
+    );
+    _rotaryTarget = target;
+    _controller
+        .animateToItem(
+          target,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+        )
+        .whenComplete(() {
+          if (_rotaryTarget == target) _rotaryTarget = null;
+        });
   }
 
   Future<void> _start() async {

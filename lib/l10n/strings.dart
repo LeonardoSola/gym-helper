@@ -1,4 +1,4 @@
-import 'package:gym_helper/models/workout_session.dart';
+import 'package:repouset/models/workout_session.dart';
 
 /// Every user-facing text, in Brazilian Portuguese.
 ///
@@ -73,6 +73,11 @@ abstract final class Strings {
         : '$exercises exercícios';
     return '${setsDone(sets)} · $exercisesText · $minutes min';
   }
+
+  // Alert when rest ends with the app in the background
+  static const restOverChannel = 'Fim do descanso';
+  static const restOverTitle = 'Fim do descanso';
+  static String restOverBody(int nextSet) => 'Hora da série $nextSet.';
 
   /// "45 segundos", "1 minuto e 30 segundos", "2 minutos".
   static String spokenDuration(Duration d) {

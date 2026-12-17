@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:gym_helper/l10n/strings.dart';
-import 'package:gym_helper/pages/home_page.dart';
-import 'package:gym_helper/services/app_preferences.dart';
-import 'package:gym_helper/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/l10n/strings.dart';
+import 'package:repouset/pages/home_page.dart';
+import 'package:repouset/services/app_preferences.dart';
+import 'package:repouset/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The sets of the current exercise drawn like the segments of the Repouset
 /// symbol: one filled mark per set done and an outlined one for the set in

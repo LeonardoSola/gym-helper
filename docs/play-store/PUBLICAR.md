@@ -65,7 +65,7 @@ Teste interno não passa por revisão demorada: fica disponível em minutos.
 
 | Formulário | Resposta |
 | --- | --- |
-| Política de privacidade | `https://leonardosola.github.io/gym-helper/PRIVACY_POLICY.html` (atualizar a página antes, ver passo 6) |
+| Política de privacidade | `https://slimes.com.br/repouset/privacidade` (já cadastrada) |
 | Acesso ao app | Todas as funcionalidades estão disponíveis sem restrições |
 | Anúncios | Não, o app não contém anúncios |
 | Classificação de conteúdo | Categoria "Todos os outros tipos de app". Responder **Não** para tudo (violência, sexo, linguagem, drogas, jogos de azar, interação entre usuários, compartilhamento de localização, compras digitais). Resultado esperado: **Livre** |
@@ -84,8 +84,9 @@ Teste interno não passa por revisão demorada: fica disponível em minutos.
       exigidos **12 testadores inscritos por 14 dias seguidos**. A versão de celular
       facilita juntar esse número.
 
-## 6. Atualizar a política de privacidade publicada
+## 6. Site
 
-A URL acima é servida pelo GitHub Pages a partir da branch `main`. A versão nova
-(`PRIVACY_POLICY.html`) está no branch `feat/branding-repouset` e só aparece no
-site depois de ir para a `main` (merge do branch ou push só desses arquivos).
+A política e os termos estão no site da Slimes, publicados pelo repositório
+`~/Documents/GitHub/slimes` (commit direto na `main`, a Vercel publica):
+`https://slimes.com.br/repouset/privacidade` e `https://slimes.com.br/repouset/termos`.
+O app tem o link "Privacidade e termos" na tela inicial do celular.

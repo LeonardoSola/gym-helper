@@ -19,6 +19,7 @@ abstract final class Strings {
   static const otherTime = 'Outro tempo';
   static const other = 'outro';
   static const homeHint = 'Durante o treino, a tela inteira vira o botão.';
+  static const privacyAndTerms = 'Privacidade e termos';
   static String restPreset(Duration rest) =>
       'Descanso de ${spokenDuration(rest)}';
 

@@ -329,7 +329,7 @@ flutter test
 
 ## Privacy
 
-Repouset collects no data. It has no accounts, no analytics, no ads and no network access. It stores three preferences on the device only (last rest, auto-restart, whether notifications were requested). Permissions: `WAKE_LOCK` (keep the screen on), `VIBRATE` (haptic alerts) and `POST_NOTIFICATIONS` (rest-over notification in the background). See the full [privacy policy](PRIVACY_POLICY.md) (in Portuguese).
+Repouset collects no data. It has no accounts, no analytics, no ads and no network access. It stores three preferences on the device only (last rest, auto-restart, whether notifications were requested). Permissions: `WAKE_LOCK` (keep the screen on), `VIBRATE` (haptic alerts) and `POST_NOTIFICATIONS` (rest-over notification in the background). See the full [privacy policy](https://slimes.com.br/repouset/privacidade) and [terms](https://slimes.com.br/repouset/termos) on the Slimes site (in Portuguese), linked from the phone home screen.
 
 ## License
 

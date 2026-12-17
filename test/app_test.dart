@@ -41,6 +41,7 @@ void main() {
       expect(find.byKey(Key('preset-$seconds')), findsOneWidget);
     }
     expect(find.text('Quanto de descanso?'), findsOneWidget);
+    expect(find.byKey(const Key('privacy-link')), findsOneWidget);
     expect(find.byKey(const Key('preset-custom')), findsOneWidget);
   });
 

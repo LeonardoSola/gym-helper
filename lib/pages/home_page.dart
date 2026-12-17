@@ -8,6 +8,7 @@ import 'package:repouset/theme/app_theme.dart';
 import 'package:repouset/theme/form_factor.dart';
 import 'package:repouset/widgets/circle_button.dart';
 import 'package:repouset/widgets/watch_scaffold.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// First screen: pick how long to rest between sets.
 ///
@@ -21,6 +22,12 @@ class HomePage extends StatefulWidget {
 
   /// Common rests in strength training. The watch shows the first three plus
   /// a custom option; the phone has room for all four.
+  /// Privacy policy and terms on the Slimes site (Google Play requires an
+  /// in-app link).
+  static final Uri privacyUrl = Uri.parse(
+    'https://slimes.com.br/repouset/privacidade',
+  );
+
   static const List<Duration> presets = [
     Duration(seconds: 45),
     Duration(seconds: 60),
@@ -198,6 +205,17 @@ class _HomePageState extends State<HomePage> {
               Strings.homeHint,
               textAlign: TextAlign.center,
               style: textTheme.bodySmall?.copyWith(color: AppTheme.grey),
+            ),
+
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('privacy-link'),
+              onPressed: () => launchUrl(
+                HomePage.privacyUrl,
+                mode: LaunchMode.externalApplication,
+              ),
+              style: TextButton.styleFrom(foregroundColor: AppTheme.grey),
+              child: const Text(Strings.privacyAndTerms),
             ),
           ],
         ),

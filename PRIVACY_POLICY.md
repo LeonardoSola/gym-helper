@@ -1,30 +1,40 @@
-# Política de Privacidade - Gym Helper
+# Política de Privacidade - Repouset
 
-**Última atualização:** [Data da última atualização]
+**Última atualização:** 17 de dezembro de 2026
 
 ## 1. Introdução
 
-Esta Política de Privacidade descreve como o aplicativo "Gym Helper" ("nós", "nosso" ou "aplicativo") trata suas informações quando você utiliza nosso serviço. Respeitamos sua privacidade e estamos comprometidos em proteger seus dados pessoais.
+Esta Política de Privacidade descreve como o aplicativo "Repouset" (antes chamado "Gym Helper"; "nós", "nosso" ou "aplicativo") trata suas informações quando você o utiliza, no relógio Wear OS ou no celular Android. Respeitamos sua privacidade e estamos comprometidos em proteger seus dados pessoais.
 
 ## 2. Informações que Coletamos
 
-**O Gym Helper não coleta, armazena ou transmite nenhum dado pessoal do usuário.**
+**O Repouset não coleta, não transmite e não compartilha nenhum dado pessoal do usuário.**
 
-Nosso aplicativo funciona completamente offline e localmente no seu dispositivo. Todas as funcionalidades, incluindo cronômetros, contadores de séries e intervalos de descanso, são processadas exclusivamente no seu dispositivo e não são enviadas para servidores externos.
+O aplicativo funciona completamente offline e não acessa a internet. Cronômetros, contadores de séries e intervalos de descanso são processados exclusivamente no seu dispositivo e nunca são enviados para servidores externos.
 
 ## 3. Permissões do Aplicativo
 
-O Gym Helper solicita as seguintes permissões para funcionar corretamente:
+O Repouset usa as seguintes permissões:
 
-- **WAKE_LOCK:** Permite que o aplicativo mantenha a tela do dispositivo ativa durante o uso do cronômetro, garantindo que você possa visualizar o tempo de descanso mesmo quando o dispositivo está inativo.
+- **WAKE_LOCK:** mantém a tela ativa durante o treino, para que você veja o tempo sem tocar no aparelho.
 
-- **VIBRATE:** Permite que o aplicativo vibre o dispositivo quando o tempo de descanso terminar, fornecendo uma notificação tátil para alertá-lo.
+- **VIBRATE:** vibra o aparelho quando o descanso termina e confirma cada toque.
 
-Essas permissões são utilizadas exclusivamente para as funcionalidades do aplicativo e não são usadas para coletar ou transmitir dados.
+- **POST_NOTIFICATIONS:** mostra um aviso de "fim do descanso" quando o descanso acaba com o aplicativo fora da tela. No Android 13 ou mais recente, o aplicativo pede essa permissão uma única vez, ao começar o primeiro treino. Se você recusar, o aplicativo continua funcionando normalmente e o aviso fica só na vibração.
+
+Essas permissões são usadas apenas para essas funções e não servem para coletar ou transmitir dados.
 
 ## 4. Armazenamento de Dados
 
-O Gym Helper não armazena dados pessoais, histórico de treinos ou qualquer informação que possa identificá-lo. Todos os dados temporários (como contadores e cronômetros) são mantidos apenas na memória do aplicativo durante a sessão de uso e são descartados quando o aplicativo é fechado.
+O Repouset guarda **somente no seu dispositivo** três preferências, para que você não precise configurá-las de novo:
+
+- o último tempo de descanso escolhido;
+- se o modo "Automático" (próxima série começa sozinha) está ligado;
+- se a permissão de notificação já foi pedida.
+
+Esses dados não identificam você, não saem do dispositivo e são apagados quando você desinstala o aplicativo ou limpa os dados dele nas configurações do Android. Os contadores de séries e exercícios e os cronômetros ficam apenas na memória durante o treino e são descartados quando você o encerra.
+
+O aplicativo não guarda histórico de treinos.
 
 ## 5. Compartilhamento de Dados
 
@@ -32,32 +42,32 @@ Como não coletamos dados pessoais, não compartilhamos, vendemos ou divulgamos 
 
 ## 6. Serviços de Terceiros
 
-O Gym Helper não utiliza serviços de terceiros para análise, publicidade ou qualquer outra finalidade que envolva coleta de dados. O aplicativo é totalmente independente e não depende de serviços externos.
+O Repouset não utiliza serviços de terceiros para análise, publicidade ou qualquer outra finalidade que envolva coleta de dados. O aplicativo não tem anúncios, contas de usuário ou compras.
 
 ## 7. Segurança
 
-Como não coletamos ou armazenamos dados pessoais, não há risco de vazamento de informações pessoais através do nosso aplicativo. Todas as funcionalidades são executadas localmente no seu dispositivo.
+Como não coletamos dados pessoais e o aplicativo não acessa a internet, não há envio de informações suas a lugar nenhum. Tudo é executado localmente no seu dispositivo.
 
 ## 8. Privacidade de Menores
 
-O Gym Helper não coleta informações de identificação pessoal de qualquer usuário, incluindo menores de idade. O aplicativo pode ser usado por pessoas de todas as idades sem preocupações relacionadas à privacidade.
+O Repouset não coleta informações de identificação pessoal de nenhum usuário, incluindo menores de idade.
 
 ## 9. Alterações nesta Política de Privacidade
 
-Podemos atualizar nossa Política de Privacidade ocasionalmente. Recomendamos que você revise esta página periodicamente para estar ciente de quaisquer alterações. A data da última atualização será indicada no topo desta página.
+Podemos atualizar esta Política de Privacidade ocasionalmente. A data da última atualização fica indicada no topo desta página.
 
 ## 10. Seus Direitos
 
-Como não coletamos dados pessoais, não há dados para acessar, corrigir ou excluir. Você tem total controle sobre o uso do aplicativo e pode desinstalá-lo a qualquer momento sem deixar rastros de dados.
+Como não coletamos dados pessoais, não há dados nossos para acessar, corrigir ou excluir. As preferências locais descritas na seção 4 podem ser apagadas a qualquer momento limpando os dados do aplicativo ou desinstalando-o.
 
 ## 11. Contato
 
-Se você tiver dúvidas ou preocupações sobre esta Política de Privacidade, entre em contato conosco através da página do aplicativo na Google Play Store.
+Se você tiver dúvidas ou preocupações sobre esta Política de Privacidade, entre em contato pela página do aplicativo na Google Play Store.
 
 ## 12. Consentimento
 
-Ao usar o Gym Helper, você concorda com esta Política de Privacidade. Se você não concordar com esta política, por favor, não utilize o aplicativo.
+Ao usar o Repouset, você concorda com esta Política de Privacidade. Se você não concordar, por favor, não utilize o aplicativo.
 
 ---
 
-© 2026 Gym Helper. Todos os direitos reservados.
+© 2026 Repouset.

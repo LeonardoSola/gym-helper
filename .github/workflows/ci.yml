@@ -24,3 +24,26 @@ jobs:
 
       - name: Test
         run: flutter test
+
+  build-android:
+    # Compiles both flavors, so native (Kotlin, Gradle, manifest) breakage
+    # shows up in pull requests and not only at release time.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build watch APK
+        run: flutter build apk --debug --flavor wear
+
+      - name: Build phone APK
+        run: flutter build apk --debug --flavor phone

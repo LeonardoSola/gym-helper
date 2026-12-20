@@ -30,6 +30,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Doze-safe rest-completion alert (AlarmManager → vibration + notification). -->
+        <receiver
+            android:name=".RestAlertReceiver"
+            android:exported="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -52,4 +56,7 @@
 	<uses-permission android:name="android.permission.VIBRATE" />
 	<!-- "Rest is over" notification while the app is in the background. -->
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+	<!-- Exact rest alarms when allowed; MainActivity falls back to
+	     setAndAllowWhileIdle if the user revokes this. Not USE_EXACT_ALARM. -->
+	<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 </manifest>

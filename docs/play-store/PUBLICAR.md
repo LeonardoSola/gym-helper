@@ -1,6 +1,6 @@
 # Publicar o Repouset na Play (teste interno → teste fechado)
 
-Arquivos prontos em `/home/sola/Repouset-release-1.2.0+2/` (fora do repositório):
+Arquivos prontos em `<caminho-do-projeto>/../Repouset-release-1.2.0+2/` (fora do repositório):
 
 | Arquivo | Para | versionCode |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Materiais da loja: nesta pasta (`screenshots/`, `feature-graphic-1024x500.png`,
 - [ ] Instalar no relógio e no celular e testar: coroa no seletor de tempo,
       aviso de fim do descanso com o app fora da tela, pedido de permissão
       de notificação na 1ª série.
-      `adb install /home/sola/Repouset-release-1.2.0+2/app-wear-release.apk`
+      `adb install <caminho-do-projeto>/../Repouset-release-1.2.0+2/app-wear-release.apk`
 - [ ] Se o app **já existe** na Play: conferir em *Testar e lançar → Configuração →
       Integridade do app → Assinatura do app* se o "Certificado da chave de upload"
       tem SHA-256 `08:60:15:1C:C3:49:37:68:...:42:DA`. Se for outro, a Play recusa o
@@ -87,6 +87,6 @@ Teste interno não passa por revisão demorada: fica disponível em minutos.
 ## 6. Site
 
 A política e os termos estão no site da Slimes, publicados pelo repositório
-`~/Documents/GitHub/slimes` (commit direto na `main`, a Vercel publica):
+`~/Documents/GitHub/slimes` (ou o clone local do site; commit direto na `main`, a Vercel publica):
 `https://slimes.com.br/repouset/privacidade` e `https://slimes.com.br/repouset/termos`.
 O app tem o link "Privacidade e termos" na tela inicial do celular.

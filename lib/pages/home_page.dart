@@ -69,6 +69,12 @@ class _HomePageState extends State<HomePage> {
     if (mounted) setState(() {});
   }
 
+  /// Opens the privacy policy in an external browser when one is available.
+  ///
+  /// Wear OS and other devices without a browser must not throw; failures
+  /// are swallowed so the home screen stays usable.
+  Future<void> _openPrivacyAndTerms() => openPrivacyAndTerms();
+
   @override
   Widget build(BuildContext context) {
     return WatchScaffold(
@@ -210,10 +216,7 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 8),
             TextButton(
               key: const Key('privacy-link'),
-              onPressed: () => launchUrl(
-                HomePage.privacyUrl,
-                mode: LaunchMode.externalApplication,
-              ),
+              onPressed: _openPrivacyAndTerms,
               style: TextButton.styleFrom(foregroundColor: AppTheme.grey),
               child: const Text(Strings.privacyAndTerms),
             ),
@@ -221,6 +224,25 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+  }
+}
+
+/// Launches [HomePage.privacyUrl] without letting a missing browser crash.
+///
+/// [launcher] is injectable for tests. Returns whether a browser was opened.
+Future<bool> openPrivacyAndTerms({
+  Future<bool> Function(Uri url, {required LaunchMode mode})? launcher,
+}) async {
+  final launch =
+      launcher ??
+      ((Uri url, {required LaunchMode mode}) => launchUrl(url, mode: mode));
+  try {
+    return await launch(
+      HomePage.privacyUrl,
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    return false;
   }
 }
 

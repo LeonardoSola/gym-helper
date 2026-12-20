@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="Gym Helper"
+        android:label="Repouset"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -41,17 +41,15 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Opening the privacy policy in the browser (url_launcher). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
-	<uses-feature
-    android:name="android.hardware.type.watch"
-    android:required="true" />
-	<meta-data
-    android:name="com.google.android.wearable.standalone"
-    android:value="true" />
-	<meta-data
-    android:name="com.google.android.wearable"
-    android:value="true" />
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
 	<uses-permission android:name="android.permission.VIBRATE" />
+	<!-- "Rest is over" notification while the app is in the background. -->
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

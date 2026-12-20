@@ -1,6 +1,5 @@
 plugins {
     id "com.android.application"
-    id "kotlin-android"
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id "dev.flutter.flutter-gradle-plugin"
 }
@@ -30,7 +29,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "br.com.slimes.gym_helper"
+    namespace = "br.com.slimes.repouset"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -39,16 +38,27 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-
     defaultConfig {
         applicationId = "br.com.slimes.gymhelper"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutterVersionCode.toInteger()
         versionName = flutterVersionName
+    }
+
+    // Two builds of the same app (same applicationId) for Google Play:
+    // "wear" goes to the Wear OS track, "phone" to the phone tracks. Play
+    // needs a distinct versionCode for each, so the phone build adds an
+    // offset; the watch keeps the numbering of the original watch-only app.
+    flavorDimensions = ["device"]
+    productFlavors {
+        wear {
+            dimension = "device"
+        }
+        phone {
+            dimension = "device"
+            versionCode = 1_000_000 + flutterVersionCode.toInteger()
+        }
     }
 
     signingConfigs {
@@ -75,6 +85,11 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
 
 flutter {
     source = "../.."

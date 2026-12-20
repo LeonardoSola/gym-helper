@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Circular progress ring that follows the edge of a round watch face.
 class RestRing extends StatelessWidget {

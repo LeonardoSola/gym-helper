@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:gym_helper/widgets/top_clock.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/theme/form_factor.dart';
+import 'package:repouset/widgets/top_clock.dart';
 
-/// Base layout for every screen: black background, safe area and the current
-/// time at the top, as is conventional on Wear OS.
+/// Base layout for every screen: black background, safe area and, on a
+/// watch, the current time at the top as is conventional on Wear OS. Phones
+/// already show the time in the status bar.
 class WatchScaffold extends StatelessWidget {
   const WatchScaffold({
     super.key,
@@ -23,12 +25,13 @@ class WatchScaffold extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           SafeArea(child: body),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: TopClock(color: clockColor),
+          if (FormFactor.isWatch(context))
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: TopClock(color: clockColor),
+              ),
             ),
-          ),
         ],
       ),
     );

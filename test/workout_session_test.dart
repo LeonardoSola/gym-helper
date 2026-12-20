@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_helper/models/workout_session.dart';
+import 'package:repouset/models/workout_session.dart';
 
 /// A controllable clock for deterministic timing tests.
 class FakeClock {
@@ -198,6 +198,38 @@ void main() {
       expect(formatTimer(const Duration(seconds: 60)), '1:00');
       expect(formatTimer(const Duration(minutes: 2, seconds: 5)), '2:05');
     });
+  });
+
+  group('session totals', () {
+    test('count sets across exercises and time since the first set', () {
+      expect(session.sessionElapsed, Duration.zero);
+      session.primaryAction(); // set 1
+      clock.advance(const Duration(seconds: 30));
+      session.primaryAction(); // rest
+      session.completeExercise();
+      session.primaryAction(); // set 1 of exercise 2
+      session.primaryAction(); // rest
+      clock.advance(const Duration(minutes: 1));
+
+      expect(session.sets, 1);
+      expect(session.totalSets, 2);
+      expect(session.exercises, 1);
+      expect(session.exercisesTouched, 2);
+      expect(session.sessionElapsed, const Duration(seconds: 90));
+    });
+
+    test(
+      'undo reverts the totals and, back at the start, the session time',
+      () {
+        session.primaryAction();
+        session.primaryAction();
+        session.undo();
+        expect(session.totalSets, 0);
+        session.undo();
+        expect(session.phase, SessionPhase.idle);
+        expect(session.sessionElapsed, Duration.zero);
+      },
+    );
   });
 
   test('ceilToSecond rounds partial seconds up', () {

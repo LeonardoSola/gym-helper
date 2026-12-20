@@ -1,61 +1,60 @@
 ═══════════════════════════════════════════════════════════════
+NOME DO APP (Máximo 30 caracteres)
+═══════════════════════════════════════════════════════════════
+
+Repouset: descanso e séries
+
+═══════════════════════════════════════════════════════════════
 BREVE DESCRIÇÃO (Máximo 80 caracteres)
 ═══════════════════════════════════════════════════════════════
 
-Cronômetro de descanso e contador de séries para seus treinos na academia
+Timer de descanso e contador de séries com um toque, no relógio ou no celular
 
 ═══════════════════════════════════════════════════════════════
 DESCRIÇÃO COMPLETA
 ═══════════════════════════════════════════════════════════════
 
-Gym Helper - Seu Assistente de Treino na Academia
+Repouset: o descanso entre séries, num toque.
 
-Transforme seus treinos com o Gym Helper, o aplicativo essencial para quem busca máxima eficiência na academia. Gerencie seus intervalos de descanso e acompanhe suas séries de forma simples e intuitiva.
+Terminou a série? Toque na tela. O Repouset conta a série e começa o descanso. Quando o tempo acaba, o relógio vibra. Toque de novo e vai a próxima. Sem menus no meio do treino, sem precisar mirar em botão pequeno com a mão suada.
 
-🎯 PRINCIPAIS FUNCIONALIDADES
+⏱️ DESCANSO SEM ENROLAÇÃO
+• Atalhos de 45 s, 1:00 e 1:30 (e 2:00 no celular)
+• Qualquer outro tempo de 10 s a 5 minutos, de 5 em 5 segundos
+• No relógio, dá para girar a coroa ou o aro para escolher o tempo
+• O app lembra o último tempo que você usou
+• Vibra quando o descanso acaba, mesmo com o app fora da tela
 
-⏱️ Cronômetro de Descanso Inteligente
-• Intervalos pré-definidos: 30s, 40s e 50s
-• Modo personalizado para criar seu próprio intervalo
-• Notificação por vibração quando o tempo acaba
-• Tela sempre ativa durante o uso (não desliga automaticamente)
+💪 SÉRIES E EXERCÍCIOS
+• A tela mostra em que série você está ("SÉRIE 3") e quantas já fez
+• "Próximo exercício" zera as séries e começa a contar o exercício seguinte
+• Tocou sem querer? "Desfazer" volta exatamente para onde estava, com o cronômetro certo
+• Modo "Automático": a próxima série começa sozinha quando o descanso acaba, ótimo para circuitos
+• Ao encerrar, um resumo do treino: séries, exercícios e minutos
 
-📊 Contador de Séries e Repetições
-• Acompanhe quantas séries você já completou
-• Conte suas repetições em tempo real
-• Função desfazer para corrigir contagens acidentais
+⌚ FEITO PARA O RELÓGIO, FUNCIONA NO CELULAR
+• Wear OS: funciona sozinho no relógio, sem precisar do celular por perto
+• Celular Android: tela própria, com timer grande e botões com nome
+• Fundo preto de verdade, que economiza bateria em telas OLED
+• Cores que dizem a fase de relance: laranja na série, cinza no descanso, tela toda laranja quando é hora de "MAIS UMA"
+• A tela fica ligada durante o treino
 
-🔄 Modo Auto-Play
-• Ative o modo automático para reiniciar o cronômetro automaticamente após cada intervalo
-• Ideal para treinos intensos e circuitos
+🔒 PRIVACIDADE
+• Funciona 100% offline, sem acesso à internet
+• Sem conta, sem anúncios, sem rastreamento
+• Só guarda no aparelho o último tempo usado e o modo Automático
 
-✨ INTERFACE SIMPLES E INTUITIVA
-• Design limpo e fácil de usar
-• Visualização clara do tempo restante
-• Controles grandes e acessíveis
-• Perfeito para uso durante o treino
+Simples de propósito: o Repouset faz uma coisa só, e faz bem. Bom treino!
 
-🔒 PRIVACIDADE TOTAL
-• Funciona 100% offline - não precisa de internet
-• Não coleta dados pessoais
-• Não armazena informações
-• Totalmente privado e seguro
+═══════════════════════════════════════════════════════════════
+NOVIDADES DESTA VERSÃO (Máximo 500 caracteres)
+═══════════════════════════════════════════════════════════════
 
-💪 IDEAL PARA:
-• Treinos de força e hipertrofia
-• Circuitos e treinos intervalados
-• Qualquer pessoa que quer otimizar seus intervalos de descanso
-• Atletas que precisam de precisão nos tempos de recuperação
-
-📱 COMPATÍVEL COM WEAR OS
-Otimizado para dispositivos Wear OS, permitindo que você use o app diretamente no seu smartwatch durante o treino.
-
-🎯 POR QUE ESCOLHER O GYM HELPER?
-
-✓ Simplicidade: Interface minimalista focada no essencial
-✓ Eficiência: Otimize seus treinos controlando seus intervalos
-✓ Confiabilidade: Funciona perfeitamente offline
-✓ Privacidade: Seus dados ficam no seu dispositivo
-✓ Sem Gastos: Sem anúncios ou compras no aplicativo
-
-Comece a otimizar seus treinos hoje mesmo! Baixe o Gym Helper e alcance seus objetivos na academia com mais precisão e eficiência.
+Gym Helper agora se chama Repouset, com visual novo!
+• Versão para celular
+• Tempos de 45 s, 1:00, 1:30 ou qualquer um de 10 s a 5 min
+• Coroa do relógio para escolher o tempo
+• Aviso de fim do descanso mesmo com o app fora da tela
+• "SÉRIE n", botão "Próximo exercício" e resumo ao encerrar
+• O app lembra seu último tempo e o modo Automático
+• Interface em português

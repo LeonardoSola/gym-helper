@@ -1,21 +1,27 @@
-import 'package:flutter/material.dart';
-import 'package:gym_helper/pages/home_page.dart';
-import 'package:gym_helper/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/l10n/strings.dart';
+import 'package:repouset/pages/home_page.dart';
+import 'package:repouset/services/app_preferences.dart';
+import 'package:repouset/theme/app_theme.dart';
 
-void main() {
-  runApp(const GymHelperApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final preferences = await AppPreferences.load();
+  runApp(RepousetApp(preferences: preferences));
 }
 
-class GymHelperApp extends StatelessWidget {
-  const GymHelperApp({super.key});
+class RepousetApp extends StatelessWidget {
+  const RepousetApp({super.key, this.preferences});
+
+  final AppPreferences? preferences;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Gym Helper',
+      title: Strings.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
-      home: const HomePage(),
+      home: HomePage(preferences: preferences),
     );
   }
 }

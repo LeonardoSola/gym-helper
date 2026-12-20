@@ -1,132 +1,186 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:gym_helper/pages/session_page.dart';
-import 'package:gym_helper/widgets/watch_scaffold.dart';
+import 'dart:async';
 
-/// Lets the user pick a custom rest time between 10 and 99 seconds, using
-/// one wheel for the tens and one for the units.
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/l10n/strings.dart';
+import 'package:repouset/pages/session_page.dart';
+import 'package:repouset/services/app_preferences.dart';
+import 'package:repouset/services/native_bridge.dart';
+import 'package:repouset/theme/app_theme.dart';
+import 'package:repouset/theme/form_factor.dart';
+import 'package:repouset/widgets/watch_scaffold.dart';
+
+/// Lets the user pick a custom rest time on a single wheel, from 10 seconds
+/// to 5 minutes in steps of 5 seconds.
 class RestPickerPage extends StatefulWidget {
-  const RestPickerPage({super.key, this.initialSeconds = 60});
+  const RestPickerPage({
+    super.key,
+    this.initialRest = const Duration(seconds: 60),
+    this.preferences,
+  });
 
-  final int initialSeconds;
+  final Duration initialRest;
+  final AppPreferences? preferences;
 
-  static const int minSeconds = 10;
-  static const int maxSeconds = 99;
+  static const Duration min = Duration(seconds: 10);
+  static const Duration max = Duration(minutes: 5);
+  static const Duration step = Duration(seconds: 5);
+
+  /// Every value the wheel offers, shortest first.
+  static final List<Duration> values = [
+    for (var s = min.inSeconds; s <= max.inSeconds; s += step.inSeconds)
+      Duration(seconds: s),
+  ];
+
+  /// Index of the wheel value closest to [rest].
+  static int indexOf(Duration rest) {
+    final clamped = rest < min ? min : (rest > max ? max : rest);
+    final steps = (clamped - min).inSeconds / step.inSeconds;
+    return steps.round();
+  }
 
   @override
   State<RestPickerPage> createState() => _RestPickerPageState();
 }
 
 class _RestPickerPageState extends State<RestPickerPage> {
-  late int _tens;
-  late int _units;
-  late final FixedExtentScrollController _tensController;
-  late final FixedExtentScrollController _unitsController;
+  late int _index;
+  late final FixedExtentScrollController _controller;
+  StreamSubscription<double>? _rotary;
 
-  int get _seconds => _tens * 10 + _units;
+  /// Crown rotation, in logical pixels, that moves the wheel one step.
+  static const double _rotaryStep = 40;
+  double _rotaryAccumulated = 0;
+  int? _rotaryTarget;
+
+  Duration get _rest => RestPickerPage.values[_index];
 
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialSeconds.clamp(
-      RestPickerPage.minSeconds,
-      RestPickerPage.maxSeconds,
-    );
-    _tens = initial ~/ 10;
-    _units = initial % 10;
-    _tensController = FixedExtentScrollController(initialItem: _tens - 1);
-    _unitsController = FixedExtentScrollController(initialItem: _units);
+    _index = RestPickerPage.indexOf(widget.initialRest);
+    _controller = FixedExtentScrollController(initialItem: _index);
+    _rotary = NativeBridge.rotaryEvents.listen(_onRotary);
   }
 
   @override
   void dispose() {
-    _tensController.dispose();
-    _unitsController.dispose();
+    _rotary?.cancel();
+    _controller.dispose();
     super.dispose();
   }
 
-  void _start() {
-    Navigator.of(context).pushReplacement(
+  /// Turning the crown or bezel moves the wheel, one step per notch.
+  void _onRotary(double delta) {
+    _rotaryAccumulated += delta;
+    final steps = (_rotaryAccumulated / _rotaryStep).truncate();
+    if (steps == 0 || !_controller.hasClients) return;
+    _rotaryAccumulated -= steps * _rotaryStep;
+    final target = ((_rotaryTarget ?? _index) + steps).clamp(
+      0,
+      RestPickerPage.values.length - 1,
+    );
+    _rotaryTarget = target;
+    _controller
+        .animateToItem(
+          target,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+        )
+        .whenComplete(() {
+          if (_rotaryTarget == target) _rotaryTarget = null;
+        });
+  }
+
+  Future<void> _start() async {
+    final rest = _rest;
+    await widget.preferences?.setLastRest(rest);
+    if (!mounted) return;
+    await Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => SessionPage(restDuration: Duration(seconds: _seconds)),
+        builder: (_) =>
+            SessionPage(restDuration: rest, preferences: widget.preferences),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final isWatch = FormFactor.isWatch(context);
 
     return WatchScaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
           final side = constraints.biggest.shortestSide;
-          final itemExtent = (side * 0.16).clamp(32.0, 56.0);
-          final digitStyle = TextStyle(
-            fontSize: itemExtent * 0.72,
-            fontWeight: FontWeight.w700,
-            color: scheme.onSurface,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          );
+          final itemExtent = isWatch ? (side * 0.2).clamp(36.0, 56.0) : 64.0;
+          final digitStyle = AppTheme.timerStyle(
+            itemExtent * 0.8,
+          ).copyWith(color: AppTheme.chalk, letterSpacing: 0);
 
           return Center(
             child: SizedBox(
-              width: side * 0.8,
+              width: isWatch ? side * 0.7 : 320,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(height: side * 0.08),
+                  if (isWatch) SizedBox(height: side * 0.1),
                   Text(
-                    'REST TIME',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: scheme.primary,
-                      letterSpacing: 1.5,
-                      fontWeight: FontWeight.w700,
+                    Strings.pickerTitle,
+                    style: AppTheme.labelStyle(
+                      isWatch ? (side * 0.05).clamp(10.0, 13.0) : 14,
+                      AppTheme.grey,
                     ),
                   ),
                   SizedBox(
-                    height: itemExtent * 2.6,
-                    child: Row(
-                      children: [
-                        _Wheel(
-                          semanticLabel: 'Tens of seconds',
-                          controller: _tensController,
-                          itemExtent: itemExtent,
-                          values: List.generate(9, (i) => i + 1),
-                          style: digitStyle,
-                          onChanged: (value) => setState(() => _tens = value),
-                        ),
-                        _Wheel(
-                          semanticLabel: 'Seconds',
-                          controller: _unitsController,
-                          itemExtent: itemExtent,
-                          values: List.generate(10, (i) => i),
-                          style: digitStyle,
-                          onChanged: (value) => setState(() => _units = value),
-                        ),
-                        Text(
-                          's',
-                          style: digitStyle.copyWith(
-                            fontSize: itemExtent * 0.45,
-                            color: scheme.onSurfaceVariant,
+                    height: itemExtent * (isWatch ? 2.4 : 4),
+                    child: Semantics(
+                      label: Strings.pickerTitle,
+                      value: Strings.spokenDuration(_rest),
+                      child: CupertinoPicker(
+                        key: const Key('rest-picker-wheel'),
+                        scrollController: _controller,
+                        itemExtent: itemExtent,
+                        squeeze: 1.1,
+                        selectionOverlay: Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.orange.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                      ],
+                        onSelectedItemChanged: (index) =>
+                            setState(() => _index = index),
+                        children: [
+                          for (final value in RestPickerPage.values)
+                            Center(
+                              child: Text(
+                                Strings.shortDuration(value),
+                                style: digitStyle,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(height: side * 0.02),
+                  SizedBox(height: isWatch ? side * 0.03 : 24),
                   Semantics(
-                    label: 'Start with $_seconds seconds of rest',
+                    button: true,
+                    label: Strings.startWith(_rest),
                     excludeSemantics: true,
-                    child: IconButton.filled(
+                    child: FilledButton(
                       key: const Key('rest-picker-start'),
                       onPressed: _start,
-                      iconSize: 30,
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size.square(52),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size(
+                          isWatch ? 96 : 200,
+                          isWatch ? 44 : 56,
+                        ),
+                        textStyle: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
                       ),
-                      icon: const Icon(Icons.play_arrow_rounded),
+                      child: const Text(Strings.start),
                     ),
                   ),
                 ],
@@ -134,53 +188,6 @@ class _RestPickerPageState extends State<RestPickerPage> {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _Wheel extends StatelessWidget {
-  const _Wheel({
-    required this.semanticLabel,
-    required this.controller,
-    required this.itemExtent,
-    required this.values,
-    required this.style,
-    required this.onChanged,
-  });
-
-  final String semanticLabel;
-  final FixedExtentScrollController controller;
-  final double itemExtent;
-  final List<int> values;
-  final TextStyle style;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Expanded(
-      child: Semantics(
-        label: semanticLabel,
-        child: CupertinoPicker(
-          scrollController: controller,
-          itemExtent: itemExtent,
-          looping: true,
-          squeeze: 1.1,
-          selectionOverlay: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          onSelectedItemChanged: (index) => onChanged(values[index]),
-          children: [
-            for (final value in values)
-              Center(child: Text('$value', style: style)),
-          ],
-        ),
       ),
     );
   }

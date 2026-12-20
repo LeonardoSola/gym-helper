@@ -1,27 +1,48 @@
-import 'package:flutter/material.dart';
-import 'package:gym_helper/models/workout_session.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repouset/models/workout_session.dart';
 
-/// Visual identity of the app.
+/// Visual identity of the app (see docs/branding/repouset).
 ///
-/// Gym Helper runs on Wear OS, where the system UI is always dark and screens
-/// are mostly OLED, so the app uses a single true-black Material 3 theme.
+/// One brand colour: orange means "act now" (a set is running, or rest is
+/// over). Everything else is black, white and warm greys. The background is
+/// pure black because watches and most phones used at the gym have OLED
+/// screens, where black pixels are off.
 abstract final class AppTheme {
-  static const Color seed = Color(0xFF00C853);
+  /// Brand orange: sets in progress and the "one more" screen.
+  static const Color orange = Color(0xFFFF6B1A);
 
-  /// Accent used while resting. Warm and clearly different from the green
-  /// "go" colour, so the current phase can be read at a glance.
-  static const Color rest = Color(0xFFFFC94D);
+  /// Darker orange for filled buttons with white text (5.18:1).
+  static const Color orangeStrong = Color(0xFFC2410C);
+
+  /// Near-black used for text on orange (6.79:1).
+  static const Color ink = Color(0xFF140C08);
+
+  /// Warm grey for secondary text on black (7.87:1).
+  static const Color grey = Color(0xFFA99C94);
+
+  /// Off-white for large text and the rest ring.
+  static const Color chalk = Color(0xFFF2EFEC);
+
+  /// Dark surface for cards and buttons on black.
+  static const Color surface = Color(0xFF1F1916);
+
+  /// Display font for numbers and titles, bundled in assets/fonts.
+  static const String displayFont = 'Outfit';
 
   static ThemeData dark() {
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: seed,
-          brightness: Brightness.dark,
-        ).copyWith(
-          primary: const Color(0xFF3DDC84),
-          onPrimary: const Color(0xFF00210E),
-          surface: Colors.black,
-        );
+    const scheme = ColorScheme.dark(
+      primary: orange,
+      onPrimary: ink,
+      secondary: grey,
+      onSecondary: ink,
+      surface: Colors.black,
+      onSurface: chalk,
+      onSurfaceVariant: grey,
+      surfaceContainerHighest: surface,
+      secondaryContainer: surface,
+      onSecondaryContainer: chalk,
+      outline: Color(0xFF5A514C),
+    );
 
     final base = ThemeData(
       useMaterial3: true,
@@ -38,10 +59,11 @@ abstract final class AppTheme {
     );
   }
 
-  /// Text style for numbers that change every second: tabular figures keep
-  /// the digits from jumping around as they update.
+  /// Numbers that change every second. Tabular figures keep the digits from
+  /// jumping around as they update.
   static TextStyle timerStyle(double fontSize) {
     return TextStyle(
+      fontFamily: displayFont,
       fontSize: fontSize,
       fontWeight: FontWeight.w700,
       height: 1,
@@ -49,44 +71,69 @@ abstract final class AppTheme {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
+
+  /// Short uppercase phase labels ("SÉRIE 3", "DESCANSO").
+  static TextStyle labelStyle(double fontSize, Color color) {
+    return TextStyle(
+      fontSize: fontSize,
+      fontWeight: FontWeight.w800,
+      letterSpacing: fontSize * 0.14,
+      color: color,
+    );
+  }
 }
 
 /// Colours used to render each [SessionPhase].
+///
+/// Work is orange and rest is neutral, so the phase can be told apart from
+/// the corner of the eye; the full orange screen marks the end of a rest.
 @immutable
 class PhaseColors {
   const PhaseColors({
     required this.background,
     required this.foreground,
     required this.accent,
+    required this.secondary,
+    required this.ring,
   });
 
-  factory PhaseColors.of(BuildContext context, SessionPhase phase) {
-    final scheme = Theme.of(context).colorScheme;
+  factory PhaseColors.of(SessionPhase phase) {
     return switch (phase) {
-      SessionPhase.idle => PhaseColors(
+      SessionPhase.idle || SessionPhase.working => const PhaseColors(
         background: Colors.black,
-        foreground: scheme.onSurface,
-        accent: scheme.primary,
+        foreground: AppTheme.chalk,
+        accent: AppTheme.orange,
+        secondary: AppTheme.grey,
+        ring: AppTheme.orange,
       ),
-      SessionPhase.working => PhaseColors(
+      SessionPhase.resting => const PhaseColors(
         background: Colors.black,
-        foreground: scheme.onSurface,
-        accent: scheme.primary,
+        foreground: AppTheme.chalk,
+        accent: AppTheme.grey,
+        secondary: AppTheme.grey,
+        ring: AppTheme.chalk,
       ),
-      SessionPhase.resting => PhaseColors(
-        background: Colors.black,
-        foreground: scheme.onSurface,
-        accent: AppTheme.rest,
-      ),
-      SessionPhase.ready => PhaseColors(
-        background: scheme.primary,
-        foreground: scheme.onPrimary,
-        accent: scheme.onPrimary,
+      SessionPhase.ready => const PhaseColors(
+        background: AppTheme.orange,
+        foreground: AppTheme.ink,
+        accent: AppTheme.ink,
+        secondary: Color(0xFF3B1D0C),
+        ring: AppTheme.ink,
       ),
     };
   }
 
   final Color background;
+
+  /// Timer digits and icons.
   final Color foreground;
+
+  /// Phase label and set markers.
   final Color accent;
+
+  /// Supporting text (set count, hints).
+  final Color secondary;
+
+  /// Rest countdown ring.
+  final Color ring;
 }

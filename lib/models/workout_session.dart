@@ -39,9 +39,11 @@ class WorkoutSession extends ChangeNotifier {
 
   SessionPhase _phase = SessionPhase.idle;
   int _sets = 0;
+  int _totalSets = 0;
   int _exercises = 0;
   bool _autoRestart;
   DateTime? _phaseStartedAt;
+  DateTime? _startedAt;
   final List<_Snapshot> _history = [];
 
   SessionPhase get phase => _phase;
@@ -49,8 +51,23 @@ class WorkoutSession extends ChangeNotifier {
   /// Sets completed in the current exercise.
   int get sets => _sets;
 
+  /// Sets completed in the whole session, across all exercises.
+  int get totalSets => _totalSets;
+
   /// Exercises completed in this session.
   int get exercises => _exercises;
+
+  /// Exercises worked on so far: the completed ones plus the current one when
+  /// it already has a set done.
+  int get exercisesTouched => _exercises + (_sets > 0 ? 1 : 0);
+
+  /// Time since the first set started. Zero before the session starts.
+  Duration get sessionElapsed {
+    final start = _startedAt;
+    if (start == null) return Duration.zero;
+    final value = _clock().difference(start);
+    return value.isNegative ? Duration.zero : value;
+  }
 
   /// When enabled, the next set starts automatically as soon as rest ends.
   bool get autoRestart => _autoRestart;
@@ -88,11 +105,14 @@ class WorkoutSession extends ChangeNotifier {
     _saveSnapshot();
     switch (_phase) {
       case SessionPhase.idle:
+        _enter(SessionPhase.working);
+        _startedAt = _phaseStartedAt;
       case SessionPhase.resting:
       case SessionPhase.ready:
         _enter(SessionPhase.working);
       case SessionPhase.working:
         _sets++;
+        _totalSets++;
         _enter(SessionPhase.resting);
     }
     notifyListeners();
@@ -120,8 +140,10 @@ class WorkoutSession extends ChangeNotifier {
     final snapshot = _history.removeLast();
     _phase = snapshot.phase;
     _sets = snapshot.sets;
+    _totalSets = snapshot.totalSets;
     _exercises = snapshot.exercises;
     _phaseStartedAt = snapshot.phaseStartedAt;
+    if (_phase == SessionPhase.idle) _startedAt = null;
     notifyListeners();
   }
 
@@ -145,17 +167,26 @@ class WorkoutSession extends ChangeNotifier {
   }
 
   void _saveSnapshot() {
-    _history.add(_Snapshot(_phase, _sets, _exercises, _phaseStartedAt));
+    _history.add(
+      _Snapshot(_phase, _sets, _totalSets, _exercises, _phaseStartedAt),
+    );
     if (_history.length > maxHistory) _history.removeAt(0);
   }
 }
 
 @immutable
 class _Snapshot {
-  const _Snapshot(this.phase, this.sets, this.exercises, this.phaseStartedAt);
+  const _Snapshot(
+    this.phase,
+    this.sets,
+    this.totalSets,
+    this.exercises,
+    this.phaseStartedAt,
+  );
 
   final SessionPhase phase;
   final int sets;
+  final int totalSets;
   final int exercises;
   final DateTime? phaseStartedAt;
 }

@@ -1,0 +1,15 @@
+<!-- Additions for the Wear OS build (flavor "wear"), merged into
+     src/main/AndroidManifest.xml. The phone build leaves them out, so Google
+     Play offers it to phones. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Marks the app as a watch app: Google Play shows it on watches only. -->
+    <uses-feature
+        android:name="android.hardware.type.watch"
+        android:required="true" />
+    <application>
+        <!-- Works without a paired phone. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
+    </application>
+</manifest>

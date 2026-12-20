@@ -1,5 +1,5 @@
-name: gym_helper
-description: "Rest timer and set counter for gym training, built for Wear OS."
+name: repouset
+description: "Repouset: rest timer and set counter for the gym, for Wear OS and phones."
 publish_to: 'none'
 
 version: 1.2.0+1
@@ -10,10 +10,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.6
   intl: ^0.20.2
-  vibration: ^3.1.4
-  wakelock_plus: ^1.2.5
+  shared_preferences: ^2.5.3
+  vibration: ^3.3.0
+  wakelock_plus: ^1.8.2
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -28,3 +31,14 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
+  # Android builds come in two flavors, "wear" and "phone" (see
+  # android/app/build.gradle). Plain `flutter run` uses the watch one.
+  default-flavor: wear
+
+  fonts:
+    # Outfit (SIL Open Font License, see assets/fonts/Outfit-OFL.txt), the
+    # display font of the Repouset brand. Bold instance only.
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Bold.ttf
+          weight: 700

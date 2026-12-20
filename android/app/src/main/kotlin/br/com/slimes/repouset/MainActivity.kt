@@ -1,20 +1,13 @@
 package br.com.slimes.repouset
 
 import android.Manifest
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioAttributes
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
+import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -31,11 +24,13 @@ import io.flutter.plugin.common.MethodChannel
  *   vibration plus a notification that brings the app back. Dart schedules
  *   it when the app leaves the screen during a rest and cancels it when the
  *   app returns.
+ *
+ * Scheduling uses [AlarmManager] (`setExactAndAllowWhileIdle` when exact
+ * alarms are allowed, otherwise `setAndAllowWhileIdle`) so the alert still
+ * fires under Doze — unlike [android.os.Handler.postDelayed], which pauses.
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
-    private val handler = Handler(Looper.getMainLooper())
-    private var pendingAlert: Runnable? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -90,20 +85,89 @@ class MainActivity : FlutterActivity() {
 
     private fun scheduleRestAlert(delayMs: Long, title: String, body: String, channelName: String) {
         cancelRestAlert()
-        val alert = Runnable {
-            pendingAlert = null
-            vibrate()
-            showNotification(title, body, channelName)
+        val safeDelay = delayMs.coerceAtLeast(0)
+        // Fire immediately when there is nothing left to wait for — no alarm needed.
+        if (safeDelay == 0L) {
+            RestAlertNotifier.fire(this, title, body, channelName)
+            return
         }
-        pendingAlert = alert
-        handler.postDelayed(alert, delayMs.coerceAtLeast(0))
+        val triggerAt = SystemClock.elapsedRealtime() + safeDelay
+        val pending = restAlertPendingIntent(title, body, channelName)
+        val alarms = alarmManager()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (canUseExactAlarms(alarms)) {
+                alarms.setExactAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    pending,
+                )
+            } else {
+                // Inexact but still Doze-aware when exact permission is missing.
+                alarms.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    pending,
+                )
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
+        }
     }
 
     private fun cancelRestAlert() {
-        pendingAlert?.let { handler.removeCallbacks(it) }
-        pendingAlert = null
-        notificationManager().cancel(NOTIFICATION_ID)
+        // Match by action + component only (extras are ignored for equality).
+        // FLAG_NO_CREATE avoids wiping extras on a PendingIntent that might
+        // still be mid-delivery while we cancel.
+        val existing = PendingIntent.getBroadcast(
+            this,
+            RestAlertReceiver.REQUEST_CODE,
+            Intent(this, RestAlertReceiver::class.java).apply {
+                action = RestAlertReceiver.ACTION_REST_ALERT
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
+        )
+        if (existing != null) {
+            alarmManager().cancel(existing)
+            existing.cancel()
+        }
+        RestAlertNotifier.cancelNotification(this)
     }
+
+    /**
+     * Exact alarms on API 31+ require [AlarmManager.canScheduleExactAlarms].
+     * We declare [android.Manifest.permission.SCHEDULE_EXACT_ALARM] (not the
+     * Play-restricted [android.Manifest.permission.USE_EXACT_ALARM]) and fall
+     * back gracefully when the user has revoked it.
+     */
+    private fun canUseExactAlarms(alarms: AlarmManager): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            alarms.canScheduleExactAlarms()
+        } else {
+            true
+        }
+    }
+
+    private fun restAlertPendingIntent(
+        title: String,
+        body: String,
+        channelName: String,
+    ): PendingIntent {
+        val intent = Intent(this, RestAlertReceiver::class.java).apply {
+            action = RestAlertReceiver.ACTION_REST_ALERT
+            putExtra(RestAlertNotifier.EXTRA_TITLE, title)
+            putExtra(RestAlertNotifier.EXTRA_BODY, body)
+            putExtra(RestAlertNotifier.EXTRA_CHANNEL_NAME, channelName)
+        }
+        return PendingIntent.getBroadcast(
+            this,
+            RestAlertReceiver.REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    private fun alarmManager() = getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -114,88 +178,8 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun vibrate() {
-        val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
-        if (!vibrator.hasVibrator()) return
-        // Alarm usage, so the system lets the vibration through while the
-        // app is in the background.
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION_PATTERN, -1), attributes)
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(VIBRATION_PATTERN, -1, attributes)
-        }
-    }
-
-    private fun showNotification(title: String, body: String, channelName: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return // The vibration alone still tells the user.
-        }
-        val manager = notificationManager()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                NOTIFICATION_CHANNEL,
-                channelName,
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                // The vibration is played separately, see vibrate().
-                enableVibration(false)
-                setSound(null, null)
-            }
-            manager.createNotificationChannel(channel)
-        }
-        val openApp = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, NOTIFICATION_CHANNEL)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH)
-        }
-        val notification = builder
-            .setSmallIcon(R.drawable.ic_notification)
-            .setColor(BRAND_ORANGE)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setContentIntent(openApp)
-            .setAutoCancel(true)
-            .apply {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    setTimeoutAfter(NOTIFICATION_TIMEOUT_MS)
-                }
-            }
-            .build()
-        manager.notify(NOTIFICATION_ID, notification)
-    }
-
-    private fun notificationManager() =
-        getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
     private companion object {
         const val CHANNEL = "repouset/native"
-        const val NOTIFICATION_CHANNEL = "rest_over"
-        const val NOTIFICATION_ID = 1
-        const val NOTIFICATION_TIMEOUT_MS = 10 * 60 * 1000L
         const val DEFAULT_SCROLL_FACTOR = 64f
-        const val BRAND_ORANGE = 0xFFFF6B1A.toInt()
-        val VIBRATION_PATTERN = longArrayOf(0, 400, 200, 400, 200, 400)
     }
 }

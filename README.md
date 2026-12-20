@@ -8,7 +8,7 @@
 
 <sub>The name mixes <i>repouso</i> (Portuguese for rest) and <i>set</i>. Formerly Gym Helper.</sub>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/LeonardoSola/gym-helper/ci.yml?branch=main&style=for-the-badge&labelColor=000000&label=CI&logo=githubactions&logoColor=white)](https://github.com/LeonardoSola/gym-helper/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Slimes-LTDA/repouset/ci.yml?branch=main&style=for-the-badge&labelColor=000000&label=CI&logo=githubactions&logoColor=white)](https://github.com/Slimes-LTDA/repouset/actions/workflows/ci.yml)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50%2B-FF6B1A?style=for-the-badge&labelColor=000000&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13%2B-FF6B1A?style=for-the-badge&labelColor=000000&logo=dart&logoColor=white)](https://dart.dev)
 [![Wear OS](https://img.shields.io/badge/Wear%20OS-standalone-FF6B1A?style=for-the-badge&labelColor=000000&logo=wearos&logoColor=white)](https://wearos.google.com)
@@ -163,8 +163,8 @@ A few details that matter in practice:
 - A Wear OS emulator or watch, and/or an Android phone or emulator
 
 ```bash
-git clone https://github.com/LeonardoSola/gym-helper.git
-cd gym-helper
+git clone https://github.com/Slimes-LTDA/repouset.git
+cd repouset
 flutter pub get
 ```
 

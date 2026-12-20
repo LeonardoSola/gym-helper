@@ -17,11 +17,12 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 /// The training screen. The whole display is one big button that alternates
 /// between "set" and "rest".
 ///
-/// On a watch the sides hold "next exercise" and "undo"; auto-restart is set
-/// before the first set, since it is a mode and not something to toggle
-/// mid-set. On a phone the three controls sit in a labelled bottom bar.
-/// Leaving a session that has started asks for confirmation and shows a
-/// summary, so an accidental back swipe does not lose the counters.
+/// On a watch the sides hold "next exercise" and "undo"; swipe left for a
+/// second page that toggles auto-restart at any time (including mid-rest)
+/// without resetting the timer or set counter. On a phone the three controls
+/// sit in a labelled bottom bar. Leaving a session that has started asks for
+/// confirmation and shows a summary, so an accidental back swipe does not
+/// lose the counters.
 class SessionPage extends StatefulWidget {
   const SessionPage({
     super.key,
@@ -47,10 +48,15 @@ class _SessionPageState extends State<SessionPage> {
   /// never visibly lags behind the real time.
   static const Duration _refreshInterval = Duration(milliseconds: 200);
 
+  /// Watch pager: session controls, then the auto-restart toggle.
+  static const int _watchPageCount = 2;
+
   late final WorkoutSession _session;
+  late final PageController _watchPager;
   Timer? _ticker;
   late final AppLifecycleListener _lifecycle;
   bool _leaving = false;
+  int _watchPage = 0;
 
   /// Whether the app is on screen. When it is not, the native side gives
   /// the "rest is over" alert instead.
@@ -64,6 +70,7 @@ class _SessionPageState extends State<SessionPage> {
       autoRestart: widget.preferences?.autoRestart ?? false,
       clock: widget.clock,
     );
+    _watchPager = PageController();
     _ticker = Timer.periodic(_refreshInterval, (_) => _onTick());
     _lifecycle = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
     // Keep the screen on for the whole session. Not supported everywhere
@@ -75,6 +82,7 @@ class _SessionPageState extends State<SessionPage> {
   void dispose() {
     _ticker?.cancel();
     _lifecycle.dispose();
+    _watchPager.dispose();
     NativeBridge.cancelRestAlert();
     _session.dispose();
     WakelockPlus.disable().catchError((Object _) {});
@@ -143,9 +151,21 @@ class _SessionPageState extends State<SessionPage> {
     final isWatch = FormFactor.isWatch(context);
 
     return PopScope(
-      canPop: _leaving || _session.phase == SessionPhase.idle,
+      // On page 1 (auto mode), Back returns to the workout page instead of
+      // leaving the session — even when the session has not started yet.
+      canPop: _leaving ||
+          (_watchPage == 0 && _session.phase == SessionPhase.idle),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _onPopBlocked();
+        if (didPop) return;
+        if (_watchPage == 1) {
+          _watchPager.animateToPage(
+            0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
+          return;
+        }
+        _onPopBlocked();
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
@@ -178,54 +198,160 @@ class _SessionPageState extends State<SessionPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final side = constraints.biggest.shortestSide;
-        final controlSize = (side * 0.22).clamp(48.0, 64.0);
-        final idle = _session.phase == SessionPhase.idle;
+        // Leave room under the set marks for the pager dots.
+        final indicatorPad = side * 0.09;
 
         return Stack(
           fit: StackFit.expand,
           children: [
-            if (_session.phase == SessionPhase.resting)
-              RestRing(
-                progress: _session.restProgress,
-                color: colors.ring,
-                strokeWidth: (side * 0.03).clamp(4.0, 8.0),
-              ),
-            _primaryButton(),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: side * 0.05),
-              child: Row(
-                children: [
-                  _sideSlot(
-                    controlSize,
-                    _nextExerciseButton(colors, controlSize),
-                  ),
-                  Expanded(
-                    child: IgnorePointer(
-                      child: _SessionDisplay(
-                        session: _session,
-                        colors: colors,
-                        size: side,
-                      ),
-                    ),
-                  ),
-                  _sideSlot(controlSize, _undoButton(colors, controlSize)),
-                ],
-              ),
+            PageView(
+              key: const Key('session-watch-pager'),
+              controller: _watchPager,
+              onPageChanged: (page) => setState(() => _watchPage = page),
+              children: [
+                // No bottom inset here: RestRing and the primary tap target
+                // must fill the full round viewport. Dot clearance lives on
+                // the content Row inside _buildWatchSession.
+                _buildWatchSession(colors, side, indicatorPad),
+                Padding(
+                  padding: EdgeInsets.only(bottom: indicatorPad),
+                  child: _buildWatchAutoPage(colors, side),
+                ),
+              ],
             ),
-            if (idle)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: side * 0.07),
-                  child: _AutoRestartChip(
-                    on: _session.autoRestart,
-                    onPressed: _toggleAutoRestart,
-                  ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: side * 0.035),
+                child: _PageIndicators(
+                  count: _watchPageCount,
+                  index: _watchPage,
+                  color: colors.accent == AppTheme.grey
+                      ? AppTheme.orange
+                      : colors.accent,
                 ),
               ),
+            ),
           ],
         );
       },
+    );
+  }
+
+  /// Main session page: rest ring, primary tap target, side controls, timer.
+  ///
+  /// [indicatorPad] is applied only to the content Row so the Stack (and thus
+  /// RestRing / primary button) still fill the full watch face.
+  Widget _buildWatchSession(
+    PhaseColors colors,
+    double side,
+    double indicatorPad,
+  ) {
+    final controlSize = (side * 0.22).clamp(48.0, 64.0);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_session.phase == SessionPhase.resting)
+          RestRing(
+            progress: _session.restProgress,
+            color: colors.ring,
+            strokeWidth: (side * 0.03).clamp(4.0, 8.0),
+          ),
+        _primaryButton(),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            side * 0.05,
+            0,
+            side * 0.05,
+            indicatorPad,
+          ),
+          child: Row(
+            children: [
+              _sideSlot(
+                controlSize,
+                _nextExerciseButton(colors, controlSize),
+              ),
+              Expanded(
+                child: IgnorePointer(
+                  child: _SessionDisplay(
+                    session: _session,
+                    colors: colors,
+                    size: side,
+                  ),
+                ),
+              ),
+              _sideSlot(controlSize, _undoButton(colors, controlSize)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Second watch page: turn auto-restart on or off without leaving the
+  /// session. Toggling only flips the mode; the timer and counters stay put.
+  Widget _buildWatchAutoPage(PhaseColors colors, double side) {
+    final on = _session.autoRestart;
+    final toggleSize = (side * 0.28).clamp(56.0, 72.0);
+    final labelStyle = AppTheme.labelStyle(side * 0.055, colors.accent);
+    final statusStyle = TextStyle(
+      fontSize: side * 0.065,
+      fontWeight: FontWeight.w600,
+      color: colors.foreground,
+    );
+    final hintStyle = TextStyle(fontSize: side * 0.048, color: colors.secondary);
+    // Match rest_picker: leave room under TopClock on round faces.
+    final topClockPad = side * 0.1;
+
+    return Semantics(
+      label: Strings.autoRestartHint,
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            side * 0.12,
+            topClockPad,
+            side * 0.12,
+            0,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(Strings.autoRestart.toUpperCase(), style: labelStyle),
+                SizedBox(height: side * 0.04),
+                RoundIconButton(
+                  key: const Key('session-auto-restart'),
+                  tooltip: Strings.autoRestartHint,
+                  size: toggleSize,
+                  // Follow phase colours so the control stays visible on the
+                  // orange "MAIS UMA" screen as well as on black rest/set pages.
+                  color: on && colors.background == Colors.black
+                      ? AppTheme.orange
+                      : colors.foreground,
+                  selected: on,
+                  onPressed: _toggleAutoRestart,
+                  child: const Icon(Icons.repeat_rounded),
+                ),
+                SizedBox(height: side * 0.04),
+                Text(
+                  on ? Strings.autoOn : Strings.autoOff,
+                  key: const Key('session-auto-status'),
+                  textAlign: TextAlign.center,
+                  style: statusStyle,
+                ),
+                SizedBox(height: side * 0.015),
+                Text(
+                  Strings.autoRestartHint,
+                  textAlign: TextAlign.center,
+                  style: hintStyle,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -354,50 +480,42 @@ class _SessionPageState extends State<SessionPage> {
   }
 }
 
-/// Before the first set on a watch: turns auto-restart on or off.
-class _AutoRestartChip extends StatelessWidget {
-  const _AutoRestartChip({required this.on, required this.onPressed});
+/// Small dots under the watch PageView. Kept round and tiny so they are not
+/// confused with the wider set-mark capsules above.
+class _PageIndicators extends StatelessWidget {
+  const _PageIndicators({
+    required this.count,
+    required this.index,
+    required this.color,
+  });
 
-  final bool on;
-  final VoidCallback onPressed;
+  final int count;
+  final int index;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final foreground = on ? AppTheme.ink : AppTheme.chalk;
     return Semantics(
-      button: true,
-      toggled: on,
-      label: Strings.autoRestartHint,
-      excludeSemantics: true,
-      child: Material(
-        key: const Key('session-auto-restart'),
-        color: on ? AppTheme.orange : AppTheme.surface,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onPressed,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.repeat_rounded, size: 18, color: foreground),
-                  const SizedBox(width: 6),
-                  Text(
-                    Strings.autoRestart,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: foreground,
-                    ),
-                  ),
-                ],
+      label: 'Página ${index + 1} de $count',
+      child: Row(
+        key: const Key('session-page-indicators'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < count; i++)
+            Container(
+              key: Key('session-page-dot-$i'),
+              width: 6,
+              height: 6,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: i == index ? color : null,
+                border: i == index
+                    ? null
+                    : Border.all(color: color, width: 1.25),
               ),
             ),
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -519,7 +637,6 @@ class _SessionDisplay extends StatelessWidget {
               color: colors.accent,
             ),
             Text(Strings.tapToStart, style: metaStyle),
-            SizedBox(height: size * 0.16),
           ],
         ),
       );

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repouset/pages/session_page.dart';
 import 'package:repouset/services/app_preferences.dart';
 import 'package:repouset/theme/app_theme.dart';
+import 'package:repouset/widgets/rest_ring.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_utils.dart';
@@ -340,5 +341,37 @@ void main() {
 
     expect(find.byKey(const Key('session-auto-restart')), findsOneWidget);
     expect(text(const Key('session-auto-status')), 'Automático desligado');
+  });
+
+  testWidgets('watch: RestRing fills the full session viewport during rest', (
+    tester,
+  ) async {
+    await pumpSession(tester);
+    await tapScreen(tester);
+    await tapScreen(tester); // start rest
+
+    final ring = tester.getSize(find.byType(RestRing));
+    final pager = tester.getSize(find.byKey(const Key('session-watch-pager')));
+    // Must not be shrunk by the page-dot bottom inset (0.09 * side).
+    expect(ring.height, moreOrLessEquals(pager.height, epsilon: 1));
+    expect(ring.width, moreOrLessEquals(pager.width, epsilon: 1));
+  });
+
+  testWidgets('watch: Back on auto page returns to workout without leaving', (
+    tester,
+  ) async {
+    await pumpSession(tester);
+    await tapScreen(tester);
+    await swipeWatchToPage(tester, 1);
+    expect(find.byKey(const Key('session-auto-restart')), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    // Back animated to page 0; session still open (no end dialog).
+    expect(find.byKey(const Key('session-auto-restart')), findsNothing);
+    expect(find.byKey(const Key('session-primary')), findsOneWidget);
+    expect(find.byKey(const Key('end-summary')), findsNothing);
+    expect(text(const Key('session-phase')), 'SÉRIE 1');
   });
 }

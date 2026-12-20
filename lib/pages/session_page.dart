@@ -17,7 +17,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 /// The training screen. The whole display is one big button that alternates
 /// between "set" and "rest".
 ///
-/// On a watch the sides hold "next exercise" and "undo"; swipe right for a
+/// On a watch the sides hold "next exercise" and "undo"; swipe left for a
 /// second page that toggles auto-restart at any time (including mid-rest)
 /// without resetting the timer or set counter. On a phone the three controls
 /// sit in a labelled bottom bar. Leaving a session that has started asks for
@@ -151,9 +151,21 @@ class _SessionPageState extends State<SessionPage> {
     final isWatch = FormFactor.isWatch(context);
 
     return PopScope(
-      canPop: _leaving || _session.phase == SessionPhase.idle,
+      // On page 1 (auto mode), Back returns to the workout page instead of
+      // leaving the session — even when the session has not started yet.
+      canPop: _leaving ||
+          (_watchPage == 0 && _session.phase == SessionPhase.idle),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _onPopBlocked();
+        if (didPop) return;
+        if (_watchPage == 1) {
+          _watchPager.animateToPage(
+            0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
+          return;
+        }
+        _onPopBlocked();
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
@@ -197,10 +209,10 @@ class _SessionPageState extends State<SessionPage> {
               controller: _watchPager,
               onPageChanged: (page) => setState(() => _watchPage = page),
               children: [
-                Padding(
-                  padding: EdgeInsets.only(bottom: indicatorPad),
-                  child: _buildWatchSession(colors, side),
-                ),
+                // No bottom inset here: RestRing and the primary tap target
+                // must fill the full round viewport. Dot clearance lives on
+                // the content Row inside _buildWatchSession.
+                _buildWatchSession(colors, side, indicatorPad),
                 Padding(
                   padding: EdgeInsets.only(bottom: indicatorPad),
                   child: _buildWatchAutoPage(colors, side),
@@ -227,7 +239,14 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   /// Main session page: rest ring, primary tap target, side controls, timer.
-  Widget _buildWatchSession(PhaseColors colors, double side) {
+  ///
+  /// [indicatorPad] is applied only to the content Row so the Stack (and thus
+  /// RestRing / primary button) still fill the full watch face.
+  Widget _buildWatchSession(
+    PhaseColors colors,
+    double side,
+    double indicatorPad,
+  ) {
     final controlSize = (side * 0.22).clamp(48.0, 64.0);
 
     return Stack(
@@ -241,7 +260,12 @@ class _SessionPageState extends State<SessionPage> {
           ),
         _primaryButton(),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: side * 0.05),
+          padding: EdgeInsets.fromLTRB(
+            side * 0.05,
+            0,
+            side * 0.05,
+            indicatorPad,
+          ),
           child: Row(
             children: [
               _sideSlot(
@@ -277,44 +301,54 @@ class _SessionPageState extends State<SessionPage> {
       color: colors.foreground,
     );
     final hintStyle = TextStyle(fontSize: side * 0.048, color: colors.secondary);
+    // Match rest_picker: leave room under TopClock on round faces.
+    final topClockPad = side * 0.1;
 
     return Semantics(
       label: Strings.autoRestartHint,
       child: Center(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: side * 0.12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(Strings.autoRestart.toUpperCase(), style: labelStyle),
-              SizedBox(height: side * 0.04),
-              RoundIconButton(
-                key: const Key('session-auto-restart'),
-                tooltip: Strings.autoRestartHint,
-                size: toggleSize,
-                // Follow phase colours so the control stays visible on the
-                // orange "MAIS UMA" screen as well as on black rest/set pages.
-                color: on && colors.background == Colors.black
-                    ? AppTheme.orange
-                    : colors.foreground,
-                selected: on,
-                onPressed: _toggleAutoRestart,
-                child: const Icon(Icons.repeat_rounded),
-              ),
-              SizedBox(height: side * 0.04),
-              Text(
-                on ? Strings.autoOn : Strings.autoOff,
-                key: const Key('session-auto-status'),
-                textAlign: TextAlign.center,
-                style: statusStyle,
-              ),
-              SizedBox(height: side * 0.015),
-              Text(
-                Strings.autoRestartHint,
-                textAlign: TextAlign.center,
-                style: hintStyle,
-              ),
-            ],
+          padding: EdgeInsets.fromLTRB(
+            side * 0.12,
+            topClockPad,
+            side * 0.12,
+            0,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(Strings.autoRestart.toUpperCase(), style: labelStyle),
+                SizedBox(height: side * 0.04),
+                RoundIconButton(
+                  key: const Key('session-auto-restart'),
+                  tooltip: Strings.autoRestartHint,
+                  size: toggleSize,
+                  // Follow phase colours so the control stays visible on the
+                  // orange "MAIS UMA" screen as well as on black rest/set pages.
+                  color: on && colors.background == Colors.black
+                      ? AppTheme.orange
+                      : colors.foreground,
+                  selected: on,
+                  onPressed: _toggleAutoRestart,
+                  child: const Icon(Icons.repeat_rounded),
+                ),
+                SizedBox(height: side * 0.04),
+                Text(
+                  on ? Strings.autoOn : Strings.autoOff,
+                  key: const Key('session-auto-status'),
+                  textAlign: TextAlign.center,
+                  style: statusStyle,
+                ),
+                SizedBox(height: side * 0.015),
+                Text(
+                  Strings.autoRestartHint,
+                  textAlign: TextAlign.center,
+                  style: hintStyle,
+                ),
+              ],
+            ),
           ),
         ),
       ),

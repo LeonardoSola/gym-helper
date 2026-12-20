@@ -66,6 +66,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
+  /// Swipes the watch session pager to [page] (0 = workout, 1 = auto mode).
+  Future<void> swipeWatchToPage(WidgetTester tester, int page) async {
+    final pager = find.byKey(const Key('session-watch-pager'));
+    final offset = page == 1 ? const Offset(-300, 0) : const Offset(300, 0);
+    await tester.fling(pager, offset, 1000);
+    await tester.pumpAndSettle();
+  }
+
   for (final phone in [false, true]) {
     final device = phone ? 'phone' : 'watch';
 
@@ -137,9 +145,18 @@ void main() {
         preferences: preferences,
       );
 
+      if (!phone) {
+        // On the watch, auto-restart lives on the second pager page.
+        await swipeWatchToPage(tester, 1);
+      }
+
       await tester.tap(find.byKey(const Key('session-auto-restart')));
       await tester.pump();
       expect(preferences.autoRestart, isTrue);
+
+      if (!phone) {
+        await swipeWatchToPage(tester, 0);
+      }
 
       await tapScreen(tester);
       await tapScreen(tester);
@@ -279,13 +296,49 @@ void main() {
     expect(text(const Key('session-sets')), '0 séries');
   });
 
-  testWidgets('watch: auto restart is only offered before the first set', (
+  testWidgets('watch: swipe opens auto mode and keeps rest countdown', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await AppPreferences.load();
+    await pumpSession(tester, preferences: preferences);
+
+    expect(find.byKey(const Key('session-page-indicators')), findsOneWidget);
+    expect(find.byKey(const Key('session-auto-restart')), findsNothing);
+
+    await tapScreen(tester);
+    await tapScreen(tester); // start rest
+    await advance(tester, const Duration(seconds: 5));
+    expect(text(const Key('session-phase')), 'DESCANSO');
+    expect(text(const Key('session-timer')), '25');
+    expect(text(const Key('session-sets')), '1 série');
+
+    await swipeWatchToPage(tester, 1);
+
+    expect(find.byKey(const Key('session-auto-restart')), findsOneWidget);
+    expect(text(const Key('session-auto-status')), 'Automático desligado');
+
+    await tester.tap(find.byKey(const Key('session-auto-restart')));
+    await tester.pump();
+    expect(preferences.autoRestart, isTrue);
+    expect(text(const Key('session-auto-status')), 'Automático ligado');
+
+    // Swiping and toggling must not reset the rest timer or set count.
+    await swipeWatchToPage(tester, 0);
+    expect(text(const Key('session-phase')), 'DESCANSO');
+    expect(text(const Key('session-timer')), '25');
+    expect(text(const Key('session-sets')), '1 série');
+  });
+
+  testWidgets('watch: auto mode page is reachable before the first set', (
     tester,
   ) async {
     await pumpSession(tester);
-    expect(find.byKey(const Key('session-auto-restart')), findsOneWidget);
-
-    await tapScreen(tester);
     expect(find.byKey(const Key('session-auto-restart')), findsNothing);
+
+    await swipeWatchToPage(tester, 1);
+
+    expect(find.byKey(const Key('session-auto-restart')), findsOneWidget);
+    expect(text(const Key('session-auto-status')), 'Automático desligado');
   });
 }
